@@ -1,0 +1,201 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SIDEREAL - Smart Recommendation System{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    {% block styles %}{% endblock %}
+</head>
+<body>
+    <header class="header">
+        <div class="container header-container">
+            <a href="{{ url_for('main.index') }}" class="logo">
+                <span class="logo-text">
+                    SIDEREAL
+                    <span class="logo-subtext">Smart Recommendations</span>
+                </span>
+            </a>
+            
+            <nav class="main-nav">
+                <ul>
+                    <li><a href="{{ url_for('main.index') }}" class="{% if request.endpoint == 'main.index' %}active{% endif %}">Home</a></li>
+                    {% if current_user.is_authenticated %}
+                    <li><a href="{{ url_for('recommender.recommendations') }}" class="{% if request.endpoint == 'recommender.recommendations' %}active{% endif %}">Recommendations</a></li>
+                    <li><a href="{{ url_for('profile.view_profile') }}" class="{% if request.endpoint.startswith('profile.') %}active{% endif %}">Profile</a></li>
+                    {% if current_user.role == 'admin' %}
+                    <li><a href="{{ url_for('admin.admin_dashboard') }}" class="{% if request.endpoint.startswith('admin.') %}active{% endif %}">Admin</a></li>
+                    {% endif %}
+                    {% else %}
+                    <li><a href="{{ url_for('auth.login') }}" class="{% if request.endpoint == 'auth.login' %}active{% endif %}">Login</a></li>
+                    <li><a href="{{ url_for('auth.register') }}" class="{% if request.endpoint == 'auth.register' %}active{% endif %}">Register</a></li>
+                    {% endif %}
+                    <li><a href="{{ url_for('main.about') }}" class="{% if request.endpoint == 'main.about' %}active{% endif %}">About</a></li>
+                </ul>
+            </nav>
+            
+            {% if current_user.is_authenticated %}
+            <div class="user-menu">
+                <button class="user-button" id="userMenuBtn">
+                    <i class="fas fa-user-circle"></i>
+                    <span>{{ current_user.name }}</span>
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div class="user-menu-dropdown" id="userMenuDropdown">
+                    <ul>
+                        <li><a href="{{ url_for('profile.view_profile') }}"><i class="fas fa-user mr-2"></i> My Profile</a></li>
+                        <li><a href="{{ url_for('recommender.recommendations') }}"><i class="fas fa-star mr-2"></i> Recommendations</a></li>
+                        {% if current_user.role == 'admin' %}
+                        <li><a href="{{ url_for('admin.admin_dashboard') }}"><i class="fas fa-cog mr-2"></i> Admin Panel</a></li>
+                        {% endif %}
+                        <hr>
+                        <li><a href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt mr-2"></i> Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+            {% else %}
+            <div class="btn-group">
+                <a href="{{ url_for('auth.login') }}" class="btn btn-ghost">Login</a>
+                <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Register</a>
+            </div>
+            {% endif %}
+            
+            <button class="mobile-menu-btn" id="mobileMenuBtn">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </header>
+    
+    <div class="mobile-nav" id="mobileNav">
+        <button class="mobile-nav-close" id="mobileNavClose">
+            <i class="fas fa-times"></i>
+        </button>
+        <ul>
+            <li><a href="{{ url_for('main.index') }}" class="{% if request.endpoint == 'main.index' %}active{% endif %}">Home</a></li>
+            {% if current_user.is_authenticated %}
+            <li><a href="{{ url_for('recommender.recommendations') }}" class="{% if request.endpoint == 'recommender.recommendations' %}active{% endif %}">Recommendations</a></li>
+            <li><a href="{{ url_for('profile.view_profile') }}" class="{% if request.endpoint.startswith('profile.') %}active{% endif %}">Profile</a></li>
+            {% if current_user.role == 'admin' %}
+            <li><a href="{{ url_for('admin.admin_dashboard') }}" class="{% if request.endpoint.startswith('admin.') %}active{% endif %}">Admin</a></li>
+            {% endif %}
+            <li><a href="{{ url_for('auth.logout') }}">Logout</a></li>
+            {% else %}
+            <li><a href="{{ url_for('auth.login') }}" class="{% if request.endpoint == 'auth.login' %}active{% endif %}">Login</a></li>
+            <li><a href="{{ url_for('auth.register') }}" class="{% if request.endpoint == 'auth.register' %}active{% endif %}">Register</a></li>
+            {% endif %}
+            <li><a href="{{ url_for('main.about') }}" class="{% if request.endpoint == 'main.about' %}active{% endif %}">About</a></li>
+        </ul>
+    </div>
+    
+    <main class="page-container">
+        <div class="container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        {% set category = category if category != 'message' else 'info' %}
+                        <div class="alert alert-{{ category }}">
+                            <span class="alert-icon">
+                                {% if category == 'success' %}
+                                    <i class="fas fa-check-circle"></i>
+                                {% elif category == 'error' %}
+                                    <i class="fas fa-exclamation-circle"></i>
+                                {% elif category == 'warning' %}
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                {% else %}
+                                    <i class="fas fa-info-circle"></i>
+                                {% endif %}
+                            </span>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            {% endwith %}
+            
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+    
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-container">
+                <div>
+                    <a href="{{ url_for('main.index') }}" class="footer-logo">SIDEREAL</a>
+                    <p class="footer-about">
+                        SIDEREAL is a smart recommendation system designed to personalize your experience
+                        and help you discover content that matters to you.
+                    </p>
+                </div>
+                
+                <div>
+                    <h3 class="footer-heading">Quick Links</h3>
+                    <ul class="footer-links">
+                        <li><a href="{{ url_for('main.index') }}">Home</a></li>
+                        {% if current_user.is_authenticated %}
+                        <li><a href="{{ url_for('recommender.recommendations') }}">Recommendations</a></li>
+                        <li><a href="{{ url_for('profile.view_profile') }}">My Profile</a></li>
+                        {% else %}
+                        <li><a href="{{ url_for('auth.login') }}">Login</a></li>
+                        <li><a href="{{ url_for('auth.register') }}">Register</a></li>
+                        {% endif %}
+                        <li><a href="{{ url_for('main.about') }}">About</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="footer-heading">Contact</h3>
+                    <ul class="footer-links">
+                        <li><a href="mailto:info@sidereal.io"><i class="fas fa-envelope"></i> info@sidereal.io</a></li>
+                        <li><a href="#"><i class="fas fa-phone"></i> +1 (234) 567-8901</a></li>
+                        <li><a href="#"><i class="fab fa-twitter"></i> Twitter</a></li>
+                        <li><a href="#"><i class="fab fa-github"></i> GitHub</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="footer-bottom">
+                <p>&copy; {{ now.year }} SIDEREAL. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+    
+    <script>
+        // Mobile menu
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileNav = document.getElementById('mobileNav');
+        const mobileNavClose = document.getElementById('mobileNavClose');
+        
+        if (mobileMenuBtn && mobileNav && mobileNavClose) {
+            mobileMenuBtn.addEventListener('click', () => {
+                mobileNav.classList.add('active');
+            });
+            
+            mobileNavClose.addEventListener('click', () => {
+                mobileNav.classList.remove('active');
+            });
+        }
+        
+        // User menu dropdown
+        const userMenuBtn = document.getElementById('userMenuBtn');
+        const userMenuDropdown = document.getElementById('userMenuDropdown');
+        
+        if (userMenuBtn && userMenuDropdown) {
+            userMenuBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                userMenuDropdown.classList.toggle('active');
+            });
+            
+            document.addEventListener('click', (e) => {
+                if (!userMenuBtn.contains(e.target) && !userMenuDropdown.contains(e.target)) {
+                    userMenuDropdown.classList.remove('active');
+                }
+            });
+        }
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Search Results{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="search-page">
+        <div class="page-header">
+            <h1>Search Results</h1>
+            
+            <div class="search-form">
+                <form action="{{ url_for('search.search') }}" method="get">
+                    <div class="search-input-container">
+                        <input type="text" name="q" value="{{ query }}" placeholder="Search for resources..." class="search-input">
+                        <button type="submit" class="search-button">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        {% if query %}
+            <div class="search-info">
+                <p>Showing results for <strong>"{{ query }}"</strong> ({{ items|length }} items found)</p>
+            </div>
+        {% endif %}
+        
+        {% if items %}
+            <div class="search-results">
+                <div class="grid">
+                    {% for item in items %}
+                        <div class="col-span-4">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h3 class="card-title">{{ item.title }}</h3>
+                                    <div class="recommendation-actions">
+                                        <button class="recommendation-action-btn like-btn {% if item.is_liked %}active{% endif %}" data-item-id="{{ item.id }}" title="Like">
+                                            <i class="fas fa-heart"></i>
+                                        </button>
+                                        <button class="recommendation-action-btn save-btn {% if item.is_saved %}active-save{% endif %}" data-item-id="{{ item.id }}" title="Save">
+                                            <i class="fas fa-bookmark"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div class="card-body">
+                                    <div class="card-meta">
+                                        <span class="card-meta-item">
+                                            <i class="fas fa-folder card-meta-icon"></i>
+                                            {{ item.category }}
+                                        </span>
+                                        {% if item.difficulty %}
+                                        <span class="card-meta-item">
+                                            <i class="fas fa-signal card-meta-icon"></i>
+                                            {{ item.difficulty }} Level
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    {% if item.tags %}
+                                        <div class="item-tags">
+                                            {% for tag in item.tags.split(',') %}
+                                                <span class="card-badge card-badge-primary">{{ tag.strip() }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                    
+                                    <p class="card-text">{{ item.description|truncate(150) }}</p>
+                                </div>
+                                
+                                <div class="card-footer">
+                                    <a href="{{ url_for('item.item_detail', item_id=item.id) }}" class="btn btn-primary btn-sm">View Details</a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% else %}
+            <div class="no-results">
+                {% if query %}
+                    <div class="no-items-message">
+                        <h3>No results found</h3>
+                        <p>We couldn't find any items matching your search query. Try different keywords or browse our recommendations.</p>
+                        <a href="{{ url_for('recommender.recommendations') }}" class="btn btn-primary mt-4">Browse Recommendations</a>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Handle like button clicks
+        const likeButtons = document.querySelectorAll('.like-btn');
+        likeButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const itemId = this.dataset.itemId;
+                
+                fetch(`/api/like/${itemId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        if (data.liked) {
+                            this.classList.add('active');
+                        } else {
+                            this.classList.remove('active');
+                        }
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            });
+        });
+        
+        // Handle save button clicks
+        const saveButtons = document.querySelectorAll('.save-btn');
+        saveButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const itemId = this.dataset.itemId;
+                
+                fetch(`/api/save/${itemId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        if (data.saved) {
+                            this.classList.add('active-save');
+                        } else {
+                            this.classList.remove('active-save');
+                        }
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            });
+        });
+    });
+</script>
+{% endblock %}

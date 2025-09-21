@@ -1,0 +1,135 @@
+{% extends "admin/base.html" %}
+
+{% block admin_title %}User Details{% endblock %}
+
+{% block content %}
+{{ super() }}
+
+<div class="admin-user-detail">
+    <div class="user-profile-card">
+        <div class="user-profile-header">
+            <h3>{{ user.name }}</h3>
+            <div class="user-role">{{ user.role or 'No role set' }}</div>
+            <div class="user-badges">
+                {% if user.is_admin %}
+                    <span class="badge badge-success">Admin</span>
+                {% endif %}
+                <span class="badge badge-info">Joined {{ user.created_at.strftime('%Y-%m-%d') }}</span>
+            </div>
+        </div>
+        
+        <div class="user-profile-info">
+            <div class="info-item">
+                <div class="info-label">Email</div>
+                <div class="info-value">{{ user.email }}</div>
+            </div>
+            
+            <div class="info-item">
+                <div class="info-label">Interests</div>
+                <div class="info-value">
+                    {% if user.interests %}
+                        <div class="tag-list">
+                            {% for interest in user.interests.split(',') %}
+                                <span class="tag">{{ interest.strip() }}</span>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <span class="text-muted">No interests set</span>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="info-item">
+                <div class="info-label">Preferred Categories</div>
+                <div class="info-value">
+                    {% if user.preferred_categories %}
+                        <div class="tag-list">
+                            {% for category in user.preferred_categories.split(',') %}
+                                <span class="tag">{{ category.strip() }}</span>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <span class="text-muted">No preferred categories set</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="user-profile-actions">
+            {% if user.id != current_user.id %}
+                <form action="{{ url_for('admin.toggle_admin', user_id=user.id) }}" method="post">
+                    <button type="submit" class="btn {% if user.is_admin %}btn-danger{% else %}btn-success{% endif %}">
+                        {% if user.is_admin %}
+                            Remove Admin Status
+                        {% else %}
+                            Make Admin
+                        {% endif %}
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="user-activity">
+        <h3>User Activity</h3>
+        
+        <div class="activity-stats">
+            <div class="activity-stat">
+                <div class="stat-value">{{ feedbacks|selectattr('viewed', 'equalto', true)|list|length }}</div>
+                <div class="stat-label">Viewed Items</div>
+            </div>
+            
+            <div class="activity-stat">
+                <div class="stat-value">{{ feedbacks|selectattr('liked', 'equalto', true)|list|length }}</div>
+                <div class="stat-label">Liked Items</div>
+            </div>
+            
+            <div class="activity-stat">
+                <div class="stat-value">{{ feedbacks|selectattr('saved', 'equalto', true)|list|length }}</div>
+                <div class="stat-label">Saved Items</div>
+            </div>
+        </div>
+        
+        <h4>Top Categories</h4>
+        <div class="category-bars">
+            {% for category, count in categories %}
+                <div class="category-bar">
+                    <div class="category-name">{{ category }}</div>
+                    <div class="bar-container">
+                        <div class="bar" style="width: {{ (count / categories[0][1] * 100) if categories[0][1] > 0 else 0 }}%"></div>
+                        <div class="bar-value">{{ count }}</div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        <h4>Recent Activity</h4>
+        {% if feedbacks %}
+            <div class="activity-list">
+                {% for feedback in feedbacks[:10] %}
+                    <div class="activity-item">
+                        <div class="activity-type">
+                            {% if feedback.liked %}
+                                <i class="fas fa-heart text-danger"></i>
+                            {% elif feedback.saved %}
+                                <i class="fas fa-bookmark text-warning"></i>
+                            {% else %}
+                                <i class="fas fa-eye text-info"></i>
+                            {% endif %}
+                        </div>
+                        <div class="activity-details">
+                            <div class="activity-action">
+                                {% if feedback.liked %}Liked{% elif feedback.saved %}Saved{% else %}Viewed{% endif %}
+                                <a href="{{ url_for('item.item_detail', item_id=feedback.item_id) }}">{{ feedback.item.title }}</a>
+                            </div>
+                            <div class="activity-time">{{ feedback.updated_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="no-activity">This user has no activity yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

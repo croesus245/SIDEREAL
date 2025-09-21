@@ -1,0 +1,138 @@
+/* Gamification notification styles */
+.gamification-notification {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    max-width: 300px;
+    background-color: white;
+    border-radius: 10px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    padding: 15px;
+    z-index: 1000;
+    animation: slideIn 0.3s ease-out;
+    overflow: hidden;
+}
+
+.gamification-notification.achievement {
+    border-left: 5px solid #ffd700;
+}
+
+.gamification-notification.points {
+    border-left: 5px solid #4a6cf7;
+}
+
+.gamification-notification.level-up {
+    border-left: 5px solid #2ecc71;
+}
+
+.gamification-notification-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.gamification-notification-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 10px;
+    color: white;
+    font-size: 20px;
+}
+
+.gamification-notification-icon.achievement {
+    background-color: #ffd700;
+}
+
+.gamification-notification-icon.points {
+    background-color: #4a6cf7;
+}
+
+.gamification-notification-icon.level-up {
+    background-color: #2ecc71;
+}
+
+.gamification-notification-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.gamification-notification-body {
+    color: #555;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.gamification-notification-footer {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.gamification-notification-footer a {
+    font-size: 12px;
+    color: #4a6cf7;
+    text-decoration: none;
+}
+
+.gamification-notification-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: none;
+    border: none;
+    color: #999;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+@keyframes slideIn {
+    0% {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    100% {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideOut {
+    0% {
+        transform: translateX(0);
+        opacity: 1;
+    }
+    100% {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+}
+
+/* User level indicator in the header */
+.user-level-indicator {
+    margin-right: 15px;
+    display: flex;
+    align-items: center;
+}
+
+.user-level-badge {
+    background: linear-gradient(135deg, #4a6cf7, #2541b2);
+    color: white;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 12px;
+    margin-right: 8px;
+}
+
+.user-points {
+    font-size: 12px;
+    color: #555;
+}

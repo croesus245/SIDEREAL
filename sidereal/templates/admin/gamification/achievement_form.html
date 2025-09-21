@@ -1,0 +1,87 @@
+{% extends "admin/base.html" %}
+
+{% block admin_title %}{{ 'Edit' if achievement else 'Create' }} Achievement{% endblock %}
+
+{% block content %}
+{{ super() }}
+
+<div class="admin-achievement-form">
+    <form method="post" class="form-card">
+        <div class="form-group">
+            <label for="name" class="form-label">Name</label>
+            <input type="text" id="name" name="name" class="form-input" required value="{{ achievement.name if achievement else '' }}">
+        </div>
+        
+        <div class="form-group">
+            <label for="description" class="form-label">Description</label>
+            <textarea id="description" name="description" class="form-textarea" rows="2" required>{{ achievement.description if achievement else '' }}</textarea>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-group form-group-half">
+                <label for="badge_icon" class="form-label">Badge Icon</label>
+                <div class="icon-selector">
+                    <input type="text" id="badge_icon" name="badge_icon" class="form-input" required value="{{ achievement.badge_icon if achievement else 'fas fa-trophy' }}">
+                    <div class="icon-preview">
+                        <i id="icon-preview-element" class="{{ achievement.badge_icon if achievement else 'fas fa-trophy' }}"></i>
+                    </div>
+                </div>
+                <small class="form-hint">Enter FontAwesome icon class (e.g., "fas fa-trophy")</small>
+            </div>
+            
+            <div class="form-group form-group-half">
+                <label for="points" class="form-label">Points</label>
+                <input type="number" id="points" name="points" class="form-input" required min="1" value="{{ achievement.points if achievement else '10' }}">
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label for="category" class="form-label">Category</label>
+            <select id="category" name="category" class="form-select" required>
+                <option value="exploration" {% if achievement and achievement.category == 'exploration' %}selected{% endif %}>Exploration</option>
+                <option value="engagement" {% if achievement and achievement.category == 'engagement' %}selected{% endif %}>Engagement</option>
+                <option value="feedback" {% if achievement and achievement.category == 'feedback' %}selected{% endif %}>Feedback</option>
+                <option value="consistency" {% if achievement and achievement.category == 'consistency' %}selected{% endif %}>Consistency</option>
+                <option value="milestone" {% if achievement and achievement.category == 'milestone' %}selected{% endif %}>Milestone</option>
+            </select>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-group form-group-half">
+                <label for="requirement_type" class="form-label">Requirement Type</label>
+                <select id="requirement_type" name="requirement_type" class="form-select" required>
+                    <option value="view_count" {% if achievement and achievement.requirement_type == 'view_count' %}selected{% endif %}>View Count</option>
+                    <option value="like_count" {% if achievement and achievement.requirement_type == 'like_count' %}selected{% endif %}>Like Count</option>
+                    <option value="save_count" {% if achievement and achievement.requirement_type == 'save_count' %}selected{% endif %}>Save Count</option>
+                    <option value="category_diversity" {% if achievement and achievement.requirement_type == 'category_diversity' %}selected{% endif %}>Category Diversity</option>
+                    <option value="consecutive_days" {% if achievement and achievement.requirement_type == 'consecutive_days' %}selected{% endif %}>Consecutive Days</option>
+                </select>
+            </div>
+            
+            <div class="form-group form-group-half">
+                <label for="requirement_value" class="form-label">Requirement Value</label>
+                <input type="number" id="requirement_value" name="requirement_value" class="form-input" required min="1" value="{{ achievement.requirement_value if achievement else '5' }}">
+            </div>
+        </div>
+        
+        <div class="form-actions">
+            <a href="{{ url_for('gamification.admin_achievements') }}" class="btn btn-outline">Cancel</a>
+            <button type="submit" class="btn btn-primary">{{ 'Update' if achievement else 'Create' }} Achievement</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Icon preview functionality
+        const iconInput = document.getElementById('badge_icon');
+        const iconPreview = document.getElementById('icon-preview-element');
+        
+        iconInput.addEventListener('input', function() {
+            iconPreview.className = this.value;
+        });
+    });
+</script>
+{% endblock %}

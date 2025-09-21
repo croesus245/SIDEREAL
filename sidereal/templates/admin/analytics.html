@@ -1,0 +1,213 @@
+{% extends "admin/base.html" %}
+
+{% block admin_title %}Analytics{% endblock %}
+
+{% block content %}
+{{ super() }}
+
+<div class="admin-analytics">
+    <div class="analytics-filters">
+        <div class="filter-label">Time period:</div>
+        <div class="filter-options">
+            <a href="{{ url_for('admin.analytics', period='day') }}" class="filter-option {% if period == 'day' %}active{% endif %}">Day</a>
+            <a href="{{ url_for('admin.analytics', period='week') }}" class="filter-option {% if period == 'week' %}active{% endif %}">Week</a>
+            <a href="{{ url_for('admin.analytics', period='month') }}" class="filter-option {% if period == 'month' %}active{% endif %}">Month</a>
+            <a href="{{ url_for('admin.analytics', period='year') }}" class="filter-option {% if period == 'year' %}active{% endif %}">Year</a>
+        </div>
+    </div>
+    
+    <div class="analytics-charts">
+        <div class="analytics-chart">
+            <h3>User Signups</h3>
+            <div class="chart-container">
+                <canvas id="signupChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="analytics-chart">
+            <h3>Item Views</h3>
+            <div class="chart-container">
+                <canvas id="viewsChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="analytics-rankings">
+        <div class="ranking-panel">
+            <h3>Most Liked Items</h3>
+            <div class="ranking-list">
+                {% for item, count in most_liked_items %}
+                    <div class="ranking-item">
+                        <div class="ranking-position">{{ loop.index }}</div>
+                        <div class="ranking-content">
+                            <div class="ranking-title">
+                                <a href="{{ url_for('item.item_detail', item_id=item.id) }}">{{ item.title }}</a>
+                            </div>
+                            <div class="ranking-meta">
+                                <span class="ranking-category">{{ item.category }}</span>
+                                <span class="ranking-separator">•</span>
+                                <span class="ranking-difficulty">{{ item.difficulty }}</span>
+                            </div>
+                        </div>
+                        <div class="ranking-value">
+                            <span class="value">{{ count }}</span>
+                            <span class="label">likes</span>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="ranking-panel">
+            <h3>Most Saved Items</h3>
+            <div class="ranking-list">
+                {% for item, count in most_saved_items %}
+                    <div class="ranking-item">
+                        <div class="ranking-position">{{ loop.index }}</div>
+                        <div class="ranking-content">
+                            <div class="ranking-title">
+                                <a href="{{ url_for('item.item_detail', item_id=item.id) }}">{{ item.title }}</a>
+                            </div>
+                            <div class="ranking-meta">
+                                <span class="ranking-category">{{ item.category }}</span>
+                                <span class="ranking-separator">•</span>
+                                <span class="ranking-difficulty">{{ item.difficulty }}</span>
+                            </div>
+                        </div>
+                        <div class="ranking-value">
+                            <span class="value">{{ count }}</span>
+                            <span class="label">saves</span>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="admin-section">
+        <h3>Engagement Metrics</h3>
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-title">Average View Count per User</div>
+                <div class="metric-value">{{ (viewed_count / user_count)|round(1) if user_count > 0 else 0 }}</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-title">Likes to Views Ratio</div>
+                <div class="metric-value">{{ ((liked_count / viewed_count) * 100)|round(1) if viewed_count > 0 else 0 }}%</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-title">Saves to Views Ratio</div>
+                <div class="metric-value">{{ ((saved_count / viewed_count) * 100)|round(1) if viewed_count > 0 else 0 }}%</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-title">Active Users (Last Week)</div>
+                <div class="metric-value">{{ active_users_count }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Signup Chart
+        const signupData = {{ signup_data|safe }};
+        const signupCtx = document.getElementById('signupChart').getContext('2d');
+        
+        new Chart(signupCtx, {
+            type: 'line',
+            data: {
+                labels: signupData.labels,
+                datasets: [{
+                    label: 'New Users',
+                    data: signupData.values,
+                    backgroundColor: 'rgba(79, 70, 229, 0.2)',
+                    borderColor: 'rgba(79, 70, 229, 1)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: 'rgba(79, 70, 229, 1)',
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            title: function(tooltipItems) {
+                                return tooltipItems[0].label;
+                            },
+                            label: function(context) {
+                                return 'New users: ' + context.parsed.y;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Views Chart
+        const viewsData = {{ views_data|safe }};
+        const viewsCtx = document.getElementById('viewsChart').getContext('2d');
+        
+        new Chart(viewsCtx, {
+            type: 'bar',
+            data: {
+                labels: viewsData.labels,
+                datasets: [{
+                    label: 'Item Views',
+                    data: viewsData.values,
+                    backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                    borderColor: 'rgba(59, 130, 246, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            title: function(tooltipItems) {
+                                return tooltipItems[0].label;
+                            },
+                            label: function(context) {
+                                return 'Views: ' + context.parsed.y;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

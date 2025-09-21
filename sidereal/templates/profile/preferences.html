@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Preferences{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="preferences-page">
+        <div class="page-header">
+            <h1>Your Recommendation Preferences</h1>
+            <p class="lead">Help us personalize your recommendations by telling us about your interests</p>
+        </div>
+        
+        <div class="form-container preferences-form">
+            <form method="post" action="{{ url_for('profile.edit_preferences') }}">
+                <div class="form-section">
+                    <h2>Your Role</h2>
+                    <p class="form-hint">Select the role that best describes you. This helps us tailor content to your professional needs.</p>
+                    
+                    <div class="form-group">
+                        <label for="role" class="form-label">Primary Role</label>
+                        <select name="role" id="role" class="form-select">
+                            <option value="">Select your role...</option>
+                            {% for role in roles %}
+                                <option value="{{ role }}" {% if current_user.role == role %}selected{% endif %}>{{ role }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-section">
+                    <h2>Your Interests</h2>
+                    <p class="form-hint">Select topics you're interested in. You can select multiple interests.</p>
+                    
+                    <div class="interests-grid">
+                        {% set common_interests = [
+                            "Programming", "Design", "Data Science", "Machine Learning", 
+                            "Leadership", "Project Management", "Business", "Marketing",
+                            "Personal Development", "Productivity", "Career Growth",
+                            "Technology", "Innovation", "Science", "Education", "Writing"
+                        ] %}
+                        
+                        {% for interest in common_interests %}
+                            <div class="interest-checkbox">
+                                <input type="checkbox" name="interests" id="interest-{{ loop.index }}" 
+                                       value="{{ interest }}" {% if interest in selected_interests %}checked{% endif %}>
+                                <label for="interest-{{ loop.index }}">{{ interest }}</label>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="form-group mt-4">
+                        <label for="custom-interests" class="form-label">Other Interests</label>
+                        <input type="text" id="custom-interests" name="custom_interests" class="form-input" 
+                               placeholder="Enter other interests, separated by commas">
+                    </div>
+                </div>
+                
+                <div class="form-section">
+                    <h2>Content Categories</h2>
+                    <p class="form-hint">Choose categories of content you'd like to see in your recommendations.</p>
+                    
+                    <div class="categories-grid">
+                        {% for category in categories %}
+                            <div class="category-checkbox">
+                                <input type="checkbox" name="categories" id="category-{{ loop.index }}" 
+                                       value="{{ category }}" {% if category in selected_categories %}checked{% endif %}>
+                                <label for="category-{{ loop.index }}">{{ category }}</label>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Save Preferences</button>
+                    <a href="{{ url_for('profile.view_profile') }}" class="btn btn-outline">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Add any custom interests from the text field to hidden inputs when form is submitted
+        const form = document.querySelector('form');
+        const customInterestsField = document.getElementById('custom-interests');
+        
+        form.addEventListener('submit', function(e) {
+            const customInterests = customInterestsField.value.split(',');
+            
+            for (let interest of customInterests) {
+                interest = interest.trim();
+                if (interest) {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'interests';
+                    input.value = interest;
+                    form.appendChild(input);
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

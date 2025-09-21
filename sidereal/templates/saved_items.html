@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Saved Items{% endblock %}
+
+{% block content %}
+<div class="saved-items-container">
+    <h1>Your Saved Items</h1>
+    
+    <div class="items-grid">
+        {% for item in items %}
+            <div class="item-card">
+                <h3>{{ item.title }}</h3>
+                <p>{{ item.description[:100] }}{% if item.description|length > 100 %}...{% endif %}</p>
+                <div class="tags">
+                    {% for tag in item.tags.split(',') %}
+                        <span class="tag">{{ tag }}</span>
+                    {% endfor %}
+                </div>
+                <div class="item-actions">
+                    <button class="like-btn" data-item-id="{{ item.id }}">Like</button>
+                    <button class="save-btn active" data-item-id="{{ item.id }}">Unsave</button>
+                    <a href="{{ url_for('recommender.item_detail', item_id=item.id) }}" class="details-btn">Details</a>
+                </div>
+            </div>
+        {% else %}
+            <p class="no-items-message">You haven't saved any items yet. Browse recommendations to save items for later.</p>
+        {% endfor %}
+    </div>
+    
+    <div class="navigation-links">
+        <a href="{{ url_for('recommender.recommendations') }}" class="back-btn">Back to Recommendations</a>
+    </div>
+</div>
+
+<script>
+    // Handle like and save button clicks
+    document.querySelectorAll('.like-btn, .save-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const itemId = this.getAttribute('data-item-id');
+            const isLike = this.classList.contains('like-btn');
+            const isSave = this.classList.contains('save-btn');
+            
+            // Toggle active state
+            this.classList.toggle('active');
+            
+            // If unsaving, remove the card after animation
+            if (isSave && !this.classList.contains('active')) {
+                const card = this.closest('.item-card');
+                card.style.opacity = '0';
+                setTimeout(() => {
+                    card.remove();
+                    // Check if there are no more items
+                    if (document.querySelectorAll('.item-card').length === 0) {
+                        const container = document.querySelector('.items-grid');
+                        container.innerHTML = '<p class="no-items-message">You haven\'t saved any items yet. Browse recommendations to save items for later.</p>';
+                    }
+                }, 300);
+            }
+            
+            // Send feedback to server
+            const formData = new FormData();
+            formData.append('item_id', itemId);
+            formData.append('liked', isLike && this.classList.contains('active') ? 'true' : 'false');
+            formData.append('saved', isSave && this.classList.contains('active') ? 'true' : 'false');
+            
+            fetch('/feedback', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    console.log('Feedback saved successfully');
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

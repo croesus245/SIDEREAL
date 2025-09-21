@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="home-hero">
+    <div class="container">
+        <div class="welcome-message">
+            <h1>Welcome back, {{ current_user.name }}!</h1>
+            <p>Your daily dose of knowledge and inspiration is ready.</p>
+        </div>
+        
+        <div class="user-stats">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-eye"></i></div>
+                <div class="stat-value">{{ stats.viewed }}</div>
+                <div class="stat-label">Items Viewed</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-heart"></i></div>
+                <div class="stat-value">{{ stats.liked }}</div>
+                <div class="stat-label">Items Liked</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-bookmark"></i></div>
+                <div class="stat-value">{{ stats.saved }}</div>
+                <div class="stat-label">Items Saved</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-fire"></i></div>
+                <div class="stat-value">{{ stats.streak }}</div>
+                <div class="stat-label">Day Streak</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="home-sections">
+        {% if featured_item %}
+        <section class="home-section featured-section">
+            <div class="section-header">
+                <h2>Featured Content</h2>
+            </div>
+            
+            <div class="featured-content">
+                <div class="featured-card">
+                    <div class="featured-content">
+                        <h3>{{ featured_item.title }}</h3>
+                        <div class="featured-meta">
+                            <span class="category">{{ featured_item.category }}</span>
+                            {% if featured_item.difficulty %}
+                            <span class="difficulty">{{ featured_item.difficulty }}</span>
+                            {% endif %}
+                        </div>
+                        <p>{{ featured_item.description|truncate(200) }}</p>
+                        
+                        {% if featured_item.tags %}
+                        <div class="tags">
+                            {% for tag in featured_item.tags.split(',') %}
+                                <span class="tag">{{ tag.strip() }}</span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        
+                        <div class="featured-actions">
+                            <a href="{{ url_for('item.item_detail', item_id=featured_item.id) }}" class="btn btn-primary">Explore Now</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+        
+        <div class="home-columns">
+            <section class="home-section">
+                <div class="section-header">
+                    <h2>Recently Added</h2>
+                    <a href="{{ url_for('recommender.recommendations', sort='newest') }}" class="view-all">View All</a>
+                </div>
+                
+                <div class="items-grid">
+                    {% for item in recent_items %}
+                        <div class="item-card">
+                            <div class="item-card-header">
+                                <h3><a href="{{ url_for('item.item_detail', item_id=item.id) }}">{{ item.title }}</a></h3>
+                                <div class="item-meta">
+                                    <span class="category">{{ item.category }}</span>
+                                    <span class="date">{{ item.created_at.strftime('%b %d') }}</span>
+                                </div>
+                            </div>
+                            <p class="item-description">{{ item.description|truncate(100) }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+            
+            <section class="home-section">
+                <div class="section-header">
+                    <h2>Popular Now</h2>
+                    <a href="{{ url_for('recommender.recommendations', sort='popular') }}" class="view-all">View All</a>
+                </div>
+                
+                <div class="items-grid">
+                    {% for item in popular_items %}
+                        <div class="item-card">
+                            <div class="item-card-header">
+                                <h3><a href="{{ url_for('item.item_detail', item_id=item.id) }}">{{ item.title }}</a></h3>
+                                <div class="item-meta">
+                                    <span class="category">{{ item.category }}</span>
+                                    {% if item.difficulty %}
+                                    <span class="difficulty">{{ item.difficulty }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <p class="item-description">{{ item.description|truncate(100) }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+        
+        <div class="home-columns">
+            <section class="home-section">
+                <div class="section-header">
+                    <h2>Your Saved Items</h2>
+                    <a href="{{ url_for('profile.saved_items') }}" class="view-all">View All</a>
+                </div>
+                
+                {% if saved_items %}
+                    <div class="saved-items-list">
+                        {% for item in saved_items %}
+                            <div class="saved-item">
+                                <div class="saved-item-content">
+                                    <h3><a href="{{ url_for('item.item_detail', item_id=item.id) }}">{{ item.title }}</a></h3>
+                                    <div class="saved-item-meta">
+                                        <span class="category">{{ item.category }}</span>
+                                    </div>
+                                </div>
+                                <a href="{{ url_for('item.item_detail', item_id=item.id) }}" class="btn btn-sm btn-outline">View</a>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <p>You haven't saved any items yet.</p>
+                        <a href="{{ url_for('recommender.recommendations') }}" class="btn btn-sm btn-primary">Explore Recommendations</a>
+                    </div>
+                {% endif %}
+            </section>
+            
+            <section class="home-section">
+                <div class="section-header">
+                    <h2>Your Recent Activity</h2>
+                    <a href="{{ url_for('dashboard.dashboard') }}" class="view-all">View All</a>
+                </div>
+                
+                {% if user_activity %}
+                    <div class="activity-feed">
+                        {% for feedback in user_activity %}
+                            <div class="activity-item">
+                                <div class="activity-icon">
+                                    {% if feedback.liked %}
+                                        <i class="fas fa-heart"></i>
+                                    {% elif feedback.saved %}
+                                        <i class="fas fa-bookmark"></i>
+                                    {% else %}
+                                        <i class="fas fa-eye"></i>
+                                    {% endif %}
+                                </div>
+                                <div class="activity-content">
+                                    <div class="activity-text">
+                                        You {{ 'liked' if feedback.liked else ('saved' if feedback.saved else 'viewed') }}
+                                        <a href="{{ url_for('item.item_detail', item_id=feedback.item_id) }}">{{ feedback.item.title }}</a>
+                                    </div>
+                                    <div class="activity-time">{{ feedback.updated_at.strftime('%B %d, %Y') }}</div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <p>No activity recorded yet.</p>
+                        <a href="{{ url_for('recommender.recommendations') }}" class="btn btn-sm btn-primary">Start Exploring</a>
+                    </div>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

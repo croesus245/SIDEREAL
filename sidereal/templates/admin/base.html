@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Saved Items{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="admin-sidebar">
+        <h3>Admin Panel</h3>
+        <nav class="admin-nav">
+            <a href="{{ url_for('admin.admin_dashboard') }}" class="{% if request.endpoint == 'admin.admin_dashboard' %}active{% endif %}">Dashboard</a>
+            <a href="{{ url_for('admin.manage_users') }}" class="{% if request.endpoint == 'admin.manage_users' %}active{% endif %}">Users</a>
+            <a href="{{ url_for('admin.manage_items') }}" class="{% if request.endpoint == 'admin.manage_items' %}active{% endif %}">Items</a>
+            <a href="{{ url_for('admin.analytics') }}" class="{% if request.endpoint == 'admin.analytics' %}active{% endif %}">Analytics</a>
+            <li><a href="{{ url_for('search.search') }}" class="{{ 'active' if request.endpoint == 'search.search' else '' }}">Search</a></li>
+        </nav>
+    </div>
+    
+    <div class="admin-content">
+        <div class="admin-header">
+            <h2>{% block admin_title %}Admin Panel{% endblock %}</h2>
+        </div>
+        
+        <div class="container">
+            <div class="saved-items-page">
+                <div class="page-header">
+                    <h1>Saved Items</h1>
+                    <p class="lead">Your collection of saved resources</p>
+                </div>
+
+                <div class="action-bar">
+                    <a href="{{ url_for('profile.view_profile') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Profile
+                    </a>
+                </div>
+
+                {% if items and items|length > 0 %}
+                    <div class="items-grid">
+                        {% for item in items %}
+                            <div class="item-card">
+                                <div class="item-content">
+                                    <h3>{{ item.title }}</h3>
+                                    <p class="item-category">{{ item.category }}</p>
+                                    <p class="item-description">{{ item.description|truncate(100) }}</p>
+                                </div>
+                                <div class="item-actions">
+                                    <a href="{{ url_for('item.item_detail', item_id=item.id) }}" class="btn btn-primary btn-sm">View Details</a>
+                                    <form action="{{ url_for('profile.remove_saved_item', item_id=item.id) }}" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="no-items-message">
+                        <p>You haven't saved any items yet.</p>
+                        <p>Explore <a href="{{ url_for('recommender.recommendations') }}">recommendations</a> to find resources that interest you.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Update your user menu dropdown in base.html -->
+<div class="user-menu-dropdown">
+    <ul>
+        <li><a href="{{ url_for('profile.view_profile') }}">My Profile</a></li>
+        <li><a href="{{ url_for('profile.edit_preferences') }}">Edit Preferences</a></li>
+        <li><a href="{{ url_for('profile.saved_items') }}">Saved Items</a></li>
+        <hr>
+        <li><a href="{{ url_for('auth.logout') }}">Log Out</a></li>
+    </ul>
+</div>
+
+<!-- Update your navigation in base.html -->
+<nav class="main-nav">
+    <ul class="nav-links">
+        <li class="nav-item">
+            <a href="{{ url_for('main.index') }}" class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}">
+                <i class="fas fa-home nav-icon"></i>
+                <span>Home</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a href="{{ url_for('recommender.recommendations') }}" class="nav-link {% if request.endpoint == 'recommender.recommendations' %}active{% endif %}">
+                <i class="fas fa-lightbulb nav-icon"></i>
+                <span>Recommendations</span>
+            </a>
+        </li>
+        <!-- Other navigation items -->
+    </ul>
+</nav>
+{% endblock %}

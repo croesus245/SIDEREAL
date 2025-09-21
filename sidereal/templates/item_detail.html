@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.title }}{% endblock %}
+
+{% block content %}
+<div class="item-detail-container">
+    <div class="item-detail-wrapper">
+        <!-- Breadcrumb navigation -->
+        <div class="breadcrumb">
+            <a href="{{ url_for('main.index') }}">Home</a>
+            <span class="separator">›</span>
+            <a href="{{ url_for('recommender.recommendations') }}">Recommendations</a>
+            <span class="separator">›</span>
+            <span class="current">{{ item.title }}</span>
+        </div>
+
+        <!-- Item header section with title and actions -->
+        <header class="item-header">
+            <div class="item-title-container">
+                <h1 class="item-title">{{ item.title }}</h1>
+                <div class="item-category">
+                    <span class="category-badge">{{ item.category }}</span>
+                </div>
+            </div>
+            
+            <div class="item-actions">
+                {% if current_user.is_authenticated %}
+                    <div class="action-buttons">
+                        <button id="likeBtn" class="action-button like-button {% if user_feedback and user_feedback.liked %}active{% endif %}" 
+                                data-item-id="{{ item.id }}" title="Like this item">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                            </svg>
+                            <span class="action-text">Like</span>
+                        </button>
+                        <button id="saveBtn" class="action-button save-button {% if user_feedback and user_feedback.saved %}active{% endif %}" 
+                                data-item-id="{{ item.id }}" title="Save for later">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+                                <path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z" />
+                            </svg>
+                            <span class="action-text">Save</span>
+                        </button>
+                    </div>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="login-prompt">
+                        Login to like or save this item
+                    </a>
+                {% endif %}
+            </div>
+        </header>
+
+        <!-- Main content area -->
+        <div class="item-content">
+            <!-- Left column with main item details -->
+            <div class="item-main">
+                {% if item.image_url %}
+                <div class="item-image">
+                    <img src="{{ item.image_url }}" alt="{{ item.title }}">
+                </div>
+                {% endif %}
+                
+                <div class="item-description">
+                    <h2>Description</h2>
+                    <div class="description-content">
+                        {{ item.description|safe }}
+                    </div>
+                </div>
+                
+                {% if item.tags %}
+                <div class="item-tags">
+                    <h2>Tags</h2>
+                    <div class="tags-list">
+                        {% for tag in item.tags.split(',') %}
+                            <span class="tag">{{ tag.strip() }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Right sidebar with related content -->
+            <div class="item-sidebar">
+                <div class="sidebar-section similar-items">
+                    <h3>Similar Items</h3>
+                    <div class="similar-items-list">
+                        {% if similar_items %}
+                            {% for similar_item in similar_items %}
+                                <a href="{{ url_for('item.item_detail', item_id=similar_item.id) }}" class="similar-item">
+                                    <div class="similar-item-title">{{ similar_item.title }}</div>
+                                    <div class="similar-item-category">{{ similar_item.category }}</div>
+                                </a>
+                            {% endfor %}
+                        {% else %}
+                            <p class="no-items-message">No similar items found</p>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="sidebar-section item-metadata">
+                    <h3>About This Item</h3>
+                    <ul class="metadata-list">
+                        <li>
+                            <span class="metadata-label">Category</span>
+                            <span class="metadata-value">{{ item.category }}</span>
+                        </li>
+                        <li>
+                            <span class="metadata-label">Added on</span>
+                            <span class="metadata-value">{{ item.created_at.strftime('%B %d, %Y') }}</span>
+                        </li>
+                        {% if feedback_stats %}
+                        <li>
+                            <span class="metadata-label">Likes</span>
+                            <span class="metadata-value">{{ feedback_stats.get('likes', 0) }}</span>
+                        </li>
+                        <li>
+                            <span class="metadata-label">Saves</span>
+                            <span class="metadata-value">{{ feedback_stats.get('saves', 0) }}</span>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Feedback section -->
+        <div class="feedback-section">
+            <h2>What did you think about this recommendation?</h2>
+            <div class="feedback-options">
+                <button id="feedbackHelpful" class="feedback-button" data-item-id="{{ item.id }}" data-feedback="helpful">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20">
+                        <path d="M9 21h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2zM9 9l4.34-4.34L12 10h9v2l-3 7H9V9zM1 9h4v12H1z"/>
+                    </svg>
+                    This was helpful
+                </button>
+                <button id="feedbackNotHelpful" class="feedback-button" data-item-id="{{ item.id }}" data-feedback="not-helpful">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20">
+                        <path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm0 12l-4.34 4.34L12 14H3v-2l3-7h9v10zm8-12h-4v12h4V3z"/>
+                    </svg>
+                    Not relevant to me
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Feedback toast notifications -->
+<div id="feedbackToast" class="toast-notification">
+    <div class="toast-content">
+        <span class="toast-message">Your feedback has been recorded</span>
+        <button class="toast-close">×</button>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Like button functionality
+    const likeBtn = document.getElementById('likeBtn');
+    if (likeBtn) {
+        likeBtn.addEventListener('click', function() {
+            const itemId = this.getAttribute('data-item-id');
+            fetch(`/item/${itemId}/like`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ liked: !this.classList.contains('active') })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    this.classList.toggle('active');
+                    showToast(data.liked ? 'Added to your likes' : 'Removed from your likes');
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+    }
+    
+    // Save button functionality
+    const saveBtn = document.getElementById('saveBtn');
+    if (saveBtn) {
+        saveBtn.addEventListener('click', function() {
+            const itemId = this.getAttribute('data-item-id');
+            fetch(`/item/${itemId}/save`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ saved: !this.classList.contains('active') })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    this.classList.toggle('active');
+                    showToast(data.saved ? 'Saved for later' : 'Removed from saved items');
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+    }
+    
+    // Feedback buttons
+    const feedbackButtons = document.querySelectorAll('.feedback-button');
+    feedbackButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const itemId = this.getAttribute('data-item-id');
+            const feedbackType = this.getAttribute('data-feedback');
+            
+            fetch(`/item/${itemId}/feedback`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ type: feedbackType })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Disable all feedback buttons
+                    feedbackButtons.forEach(btn => {
+                        btn.disabled = true;
+                        btn.classList.add('disabled');
+                    });
+                    
+                    // Add active class to the clicked button
+                    this.classList.add('active');
+                    
+                    showToast('Thank you for your feedback!');
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+    });
+    
+    // Toast notification functions
+    function showToast(message) {
+        const toast = document.getElementById('feedbackToast');
+        const toastMessage = toast.querySelector('.toast-message');
+        
+        toastMessage.textContent = message;
+        toast.classList.add('show');
+        
+        setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3000);
+    }
+    
+    const toastClose = document.querySelector('.toast-close');
+    if (toastClose) {
+        toastClose.addEventListener('click', function() {
+            document.getElementById('feedbackToast').classList.remove('show');
+        });
+    }
+});
+</script>
+{% endblock %}

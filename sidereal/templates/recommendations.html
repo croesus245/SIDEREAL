@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block title %}Your Recommendations{% endblock %}
+
+{% block content %}
+<section class="recommendations-hero">
+    <div class="container">
+        <h1>Personalized Recommendations</h1>
+        <p>Discover content tailored to your interests and role.</p>
+        
+        <div class="recommendation-filters">
+            <div class="filter-group">
+                <div class="filter-label">Sort by:</div>
+                <div class="filter-options">
+                    <a href="{{ url_for('recommender.recommendations', sort='recommended', category=selected_category, difficulty=selected_difficulty) }}" 
+                       class="filter-button {% if selected_sort == 'recommended' %}active{% endif %}">
+                       Recommended
+                    </a>
+                    <a href="{{ url_for('recommender.recommendations', sort='popular', category=selected_category, difficulty=selected_difficulty) }}" 
+                       class="filter-button {% if selected_sort == 'popular' %}active{% endif %}">
+                       Popular
+                    </a>
+                    <a href="{{ url_for('recommender.recommendations', sort='newest', category=selected_category, difficulty=selected_difficulty) }}" 
+                       class="filter-button {% if selected_sort == 'newest' %}active{% endif %}">
+                       Newest
+                    </a>
+                </div>
+            </div>
+            
+            <div class="filter-group">
+                <div class="filter-label">Category:</div>
+                <div class="filter-options scrollable">
+                    <a href="{{ url_for('recommender.recommendations', sort=selected_sort, difficulty=selected_difficulty) }}" 
+                       class="filter-button {% if not selected_category %}active{% endif %}">
+                       All
+                    </a>
+                    {% for category in categories %}
+                        <a href="{{ url_for('recommender.recommendations', category=category, sort=selected_sort, difficulty=selected_difficulty) }}" 
+                           class="filter-button {% if selected_category == category %}active{% endif %}">
+                           {{ category }}
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="filter-group">
+                <div class="filter-label">Difficulty:</div>
+                <div class="filter-options">
+                    <a href="{{ url_for('recommender.recommendations', sort=selected_sort, category=selected_category) }}" 
+                       class="filter-button {% if not selected_difficulty %}active{% endif %}">
+                       All
+                    </a>
+                    {% for difficulty in difficulties %}
+                        <a href="{{ url_for('recommender.recommendations', difficulty=difficulty, sort=selected_sort, category=selected_category) }}" 
+                           class="filter-button {% if selected_difficulty == difficulty %}active{% endif %}">
+                           {{ difficulty }}
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        {% if items %}
+            <div class="grid">
+                {% for item in items %}
+                    <div class="col-span-4">
+                        <div class="card recommendation-card">
+                            <div class="card-header">
+                                <h3 class="card-title">{{ item.title }}</h3>
+                                <div class="recommendation-actions">
+                                    <button class="recommendation-action-btn like-btn {% if item.is_liked %}active{% endif %}" data-item-id="{{ item.id }}" title="Like">
+                                        <i class="fas fa-heart"></i>
+                                    </button>
+                                    <button class="recommendation-action-btn save-btn {% if item.is_saved %}active-save{% endif %}" data-item-id="{{ item.id }}" title="Save">
+                                        <i class="fas fa-bookmark"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="card-meta">
+                                    <span class="card-meta-item">
+                                        <i class="fas fa-folder card-meta-icon"></i>
+                                        {{ item.category }}
+                                    </span>
+                                    {% if item.difficulty %}
+                                    <span class="card-meta-item">
+                                        <i class="fas fa-signal card-meta-icon"></i>
+                                        {{ item.difficulty }} Level
+                                    </span>
+                                    {% endif %}
+                                </div>
+                                
+                                {% if item.tags %}
+                                    <div class="item-tags">
+                                        {% for tag in item.tags.split(',') %}
+                                            <span class="card-badge card-badge-primary">{{ tag.strip() }}</span>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                
+                                <p class="card-text">{{ item.description|truncate(150) }}</p>
+                                
+                                {% if selected_sort == 'recommended' %}
+                                <div class="recommendation-reason">
+                                    <p class="text-sm text-muted">
+                                        <i class="fas fa-lightbulb"></i> 
+                                        {% if current_user.role and item.target_roles and current_user.role in item.target_roles %}
+                                            Recommended for your role as {{ current_user.role }}
+                                        {% elif current_user.interests and item.tags and any(interest.strip().lower() in item.tags.lower() for interest in current_user.interests.split(',')) %}
+                                            Matches your interests
+                                        {% elif current_user.preferred_categories and item.category and item.category in current_user.preferred_categories %}
+                                            From your preferred category
+                                        {% else %}
+                                            Recommended based on your profile
+                                        {% endif %}
+                                    </p>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="card-footer">
+                                <a href="{{ url_for('item.item_detail', item_id=item.id) }}" class="btn btn-primary btn-sm">View Details</a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="no-recommendations">
+                <div class="no-items-message">
+                    <h3>No recommendations found</h3>
+                    <p>
+                        {% if selected_category or selected_difficulty %}
+                            Try adjusting your filters or updating your preferences.
+                        {% else %}
+                            Let's help you get started! Please update your preferences to receive personalized recommendations.
+                        {% endif %}
+                    </p>
+                    <div class="action-buttons">
+                        {% if selected_category or selected_difficulty %}
+                            <a href="{{ url_for('recommender.recommendations') }}" class="btn btn-primary mt-4">Clear Filters</a>
+                        {% endif %}
+                        <a href="{{ url_for('profile.edit_preferences') }}" class="btn {% if selected_category or selected_difficulty %}btn-outline{% else %}btn-primary{% endif %} mt-4">Update Preferences</a>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Handle like button clicks
+        const likeButtons = document.querySelectorAll('.like-btn');
+        likeButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const itemId = this.dataset.itemId;
+                
+                fetch(`/api/like/${itemId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        if (data.liked) {
+                            this.classList.add('active');
+                        } else {
+                            this.classList.remove('active');
+                        }
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            });
+        });
+        
+        // Handle save button clicks
+        const saveButtons = document.querySelectorAll('.save-btn');
+        saveButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const itemId = this.dataset.itemId;
+                
+                fetch(`/api/save/${itemId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        if (data.saved) {
+                            this.classList.add('active-save');
+                        } else {
+                            this.classList.remove('active-save');
+                        }
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            });
+        });
+        
+        // Record view when clicking "View Details"
+        const viewButtons = document.querySelectorAll('a[href^="/item/"]');
+        viewButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const itemId = this.href.split('/').pop();
+                
+                fetch(`/api/view/${itemId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            });
+        });
+    });
+</script>
+{% endblock %}

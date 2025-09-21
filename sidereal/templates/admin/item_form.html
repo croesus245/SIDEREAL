@@ -1,0 +1,254 @@
+{% extends "admin/base.html" %}
+
+{% block admin_title %}{{ action }} Item{% endblock %}
+
+{% block content %}
+{{ super() }}
+
+<div class="admin-item-form">
+    <form method="post" class="form-card">
+        <div class="form-group">
+            <label for="title" class="form-label">Title</label>
+            <input type="text" id="title" name="title" class="form-input" required value="{{ item.title if item else '' }}">
+        </div>
+        
+        <div class="form-group">
+            <label for="description" class="form-label">Description</label>
+            <textarea id="description" name="description" class="form-textarea" rows="3" required>{{ item.description if item else '' }}</textarea>
+        </div>
+        
+        <div class="form-group">
+            <label for="content" class="form-label">Content</label>
+            <div id="editor-container" class="rich-text-editor"></div>
+            <input type="hidden" id="content" name="content" value="{{ item.content if item else '' }}">
+        </div>
+        
+        <div class="form-row">
+            <div class="form-group form-group-half">
+                <label for="url" class="form-label">URL</label>
+                <input type="url" id="url" name="url" class="form-input" value="{{ item.url if item else '' }}">
+            </div>
+            
+            <div class="form-group form-group-half">
+                <label for="difficulty" class="form-label">Difficulty</label>
+                <select id="difficulty" name="difficulty" class="form-select">
+                    <option value="">Select difficulty...</option>
+                    <option value="Beginner" {% if item and item.difficulty == 'Beginner' %}selected{% endif %}>Beginner</option>
+                    <option value="Intermediate" {% if item and item.difficulty == 'Intermediate' %}selected{% endif %}>Intermediate</option>
+                    <option value="Advanced" {% if item and item.difficulty == 'Advanced' %}selected{% endif %}>Advanced</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-group form-group-half">
+                <label for="category" class="form-label">Category</label>
+                <div class="custom-select-container">
+                    <select id="category" name="category" class="form-select">
+                        <option value="">Select category...</option>
+                        {% for category in categories %}
+                            <option value="{{ category }}" {% if item and item.category == category %}selected{% endif %}>{{ category }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="add-new-container">
+                        <input type="text" id="newCategory" class="form-input" placeholder="Or add new category">
+                        <button type="button" id="addCategory" class="btn btn-sm btn-outline">Add</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group form-group-half">
+                <label for="target_roles" class="form-label">Target Roles</label>
+                <div class="tags-input-container">
+                    <input type="hidden" id="target_roles" name="target_roles" value="{{ item.target_roles if item else '' }}">
+                    <div class="tags-container" id="rolesContainer"></div>
+                    <div class="tags-input-wrapper">
+                        <input type="text" id="roleInput" class="form-input" placeholder="Add role...">
+                        <div class="dropdown" id="rolesDropdown">
+                            {% for role in roles %}
+                                <div class="dropdown-item">{{ role }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label for="tags" class="form-label">Tags</label>
+            <div class="tags-input-container">
+                <input type="hidden" id="tags" name="tags" value="{{ item.tags if item else '' }}">
+                <div class="tags-container" id="tagsContainer"></div>
+                <input type="text" id="tagInput" class="form-input" placeholder="Add tags separated by commas...">
+            </div>
+        </div>
+        
+        <div class="form-actions">
+            <a href="{{ url_for('admin.manage_items') }}" class="btn btn-outline">Cancel</a>
+            <button type="submit" class="btn btn-primary">{{ action }} Item</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Category functionality
+        const categorySelect = document.getElementById('category');
+        const newCategoryInput = document.getElementById('newCategory');
+        const addCategoryBtn = document.getElementById('addCategory');
+        
+        addCategoryBtn.addEventListener('click', function() {
+            const newCategory = newCategoryInput.value.trim();
+            if (newCategory) {
+                // Check if category already exists
+                let exists = false;
+                for (let i = 0; i < categorySelect.options.length; i++) {
+                    if (categorySelect.options[i].value === newCategory) {
+                        exists = true;
+                        categorySelect.value = newCategory;
+                        break;
+                    }
+                }
+                
+                if (!exists) {
+                    // Add new option
+                    const option = document.createElement('option');
+                    option.value = newCategory;
+                    option.textContent = newCategory;
+                    categorySelect.appendChild(option);
+                    categorySelect.value = newCategory;
+                }
+                
+                newCategoryInput.value = '';
+            }
+        });
+        
+        // Tags functionality
+        const tagsInput = document.getElementById('tags');
+        const tagsContainer = document.getElementById('tagsContainer');
+        const tagInput = document.getElementById('tagInput');
+        
+        // Initialize tags
+        if (tagsInput.value) {
+            const tags = tagsInput.value.split(',').map(tag => tag.trim()).filter(tag => tag);
+            tags.forEach(tag => addTag(tag));
+        }
+        
+        function addTag(text) {
+            const tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = text;
+            
+            const removeBtn = document.createElement('button');
+            removeBtn.className = 'remove-tag';
+            removeBtn.innerHTML = '&times;';
+            removeBtn.addEventListener('click', function() {
+                tagsContainer.removeChild(tag);
+                updateTagsInput();
+            });
+            
+            tag.appendChild(removeBtn);
+            tagsContainer.appendChild(tag);
+            updateTagsInput();
+        }
+        
+        function updateTagsInput() {
+            const tags = [];
+            tagsContainer.querySelectorAll('.tag').forEach(tag => {
+                tags.push(tag.textContent.replace('×', '').trim());
+            });
+            tagsInput.value = tags.join(', ');
+        }
+        
+        tagInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ',') {
+                e.preventDefault();
+                const value = tagInput.value.trim();
+                if (value) {
+                    addTag(value);
+                    tagInput.value = '';
+                }
+            }
+        });
+        
+        tagInput.addEventListener('blur', function() {
+            const value = tagInput.value.trim();
+            if (value) {
+                addTag(value);
+                tagInput.value = '';
+            }
+        });
+        
+        // Target roles functionality
+        const rolesInput = document.getElementById('target_roles');
+        const rolesContainer = document.getElementById('rolesContainer');
+        const roleInput = document.getElementById('roleInput');
+        const rolesDropdown = document.getElementById('rolesDropdown');
+        const dropdownItems = rolesDropdown.querySelectorAll('.dropdown-item');
+        
+        // Initialize roles
+        if (rolesInput.value) {
+            const roles = rolesInput.value.split(',').map(role => role.trim()).filter(role => role);
+            roles.forEach(role => addRole(role));
+        }
+        
+        function addRole(text) {
+            const role = document.createElement('span');
+            role.className = 'tag';
+            role.textContent = text;
+            
+            const removeBtn = document.createElement('button');
+            removeBtn.className = 'remove-tag';
+            removeBtn.innerHTML = '&times;';
+            removeBtn.addEventListener('click', function() {
+                rolesContainer.removeChild(role);
+                updateRolesInput();
+            });
+            
+            role.appendChild(removeBtn);
+            rolesContainer.appendChild(role);
+            updateRolesInput();
+        }
+        
+        function updateRolesInput() {
+            const roles = [];
+            rolesContainer.querySelectorAll('.tag').forEach(role => {
+                roles.push(role.textContent.replace('×', '').trim());
+            });
+            rolesInput.value = roles.join(', ');
+        }
+        
+        roleInput.addEventListener('focus', function() {
+            rolesDropdown.style.display = 'block';
+        });
+        
+        document.addEventListener('click', function(e) {
+            if (!rolesDropdown.contains(e.target) && e.target !== roleInput) {
+                rolesDropdown.style.display = 'none';
+            }
+        });
+        
+        dropdownItems.forEach(item => {
+            item.addEventListener('click', function() {
+                addRole(item.textContent);
+                roleInput.value = '';
+                rolesDropdown.style.display = 'none';
+            });
+        });
+        
+        roleInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const value = roleInput.value.trim();
+                if (value) {
+                    addRole(value);
+                    roleInput.value = '';
+                    rolesDropdown.style.display = 'none';
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

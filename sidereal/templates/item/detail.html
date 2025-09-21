@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="item-detail-page">
+        <div class="breadcrumb">
+            <a href="{{ url_for('recommender.recommendations') }}">Recommendations</a> / 
+            <span>{{ item.title|truncate(30) }}</span>
+        </div>
+        
+        <div class="item-header">
+            <h1>{{ item.title }}</h1>
+            
+            <div class="item-meta">
+                {% if item.category %}
+                <span class="item-category">
+                    <i class="fas fa-folder"></i> {{ item.category }}
+                </span>
+                {% endif %}
+                
+                {% if item.difficulty %}
+                <span class="item-difficulty">
+                    <i class="fas fa-signal"></i> {{ item.difficulty }} Level
+                </span>
+                {% endif %}
+                
+                {% if feedback.view_count > 1 %}
+                <span class="item-views">
+                    <i class="fas fa-eye"></i> Viewed {{ feedback.view_count }} times
+                </span>
+                {% endif %}
+            </div>
+            
+            <div class="item-actions">
+                <button class="btn btn-icon like-btn {% if feedback.liked %}active{% endif %}" data-item-id="{{ item.id }}">
+                    <i class="fas fa-heart"></i>
+                    <span>{% if feedback.liked %}Liked{% else %}Like{% endif %}</span>
+                </button>
+                
+                <button class="btn btn-icon save-btn {% if feedback.saved %}active{% endif %}" data-item-id="{{ item.id }}">
+                    <i class="fas fa-bookmark"></i>
+                    <span>{% if feedback.saved %}Saved{% else %}Save{% endif %}</span>
+                </button>
+                
+                {% if item.url %}
+                <a href="{{ item.url }}" target="_blank" class="btn btn-primary">
+                    <i class="fas fa-external-link-alt"></i>
+                    <span>Visit Resource</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="item-content-wrapper">
+            <div class="item-main-content">
+                <div class="item-section">
+                    <h2>Description</h2>
+                    <div class="item-description">
+                        <p>{{ item.description }}</p>
+                    </div>
+                </div>
+                
+                {% if item.content %}
+                <div class="item-section">
+                    <h2>Content</h2>
+                    <div class="item-full-content">
+                        {{ item.content|safe }}
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if item.tags %}
+                <div class="item-section">
+                    <h2>Tags</h2>
+                    <div class="item-tags">
+                        {% for tag in item.tags.split(',') %}
+                            <span class="tag">{{ tag.strip() }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="item-sidebar">
+                {% if related_items %}
+                <div class="related-items">
+                    <h3>Related Resources</h3>
+                    
+                    <div class="related-items-list">
+                        {% for related in related_items %}
+                            <div class="related-item">
+                                <h4><a href="{{ url_for('item.item_detail', item_id=related.id) }}">{{ related.title }}</a></h4>
+                                <div class="related-item-meta">
+                                    <span class="related-item-category">{{ related.category }}</span>
+                                    {% if related.difficulty %}
+                                    <span class="related-item-difficulty">{{ related.difficulty }}</span>
+                                    {% endif %}
+                                </div>
+                                <p>{{ related.description|truncate(100) }}</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="target-roles">
+                    <h3>Target Audience</h3>
+                    {% if item.target_roles %}
+                        <div class="roles-list">
+                            {% for role in item.target_roles.split(',') %}
+                                <div class="role-badge">
+                                    <i class="fas fa-user"></i>
+                                    {{ role.strip() }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p>This resource is suitable for everyone.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Handle like button clicks
+        const likeBtn = document.querySelector('.like-btn');
+        if (likeBtn) {
+            likeBtn.addEventListener('click', function() {
+                const itemId = this.dataset.itemId;
+                
+                fetch(`/api/like/${itemId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        if (data.liked) {
+                            this.classList.add('active');
+                            this.querySelector('span').textContent = 'Liked';
+                        } else {
+                            this.classList.remove('active');
+                            this.querySelector('span').textContent = 'Like';
+                        }
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            });
+        }
+        
+        // Handle save button clicks
+        const saveBtn = document.querySelector('.save-btn');
+        if (saveBtn) {
+            saveBtn.addEventListener('click', function() {
+                const itemId = this.dataset.itemId;
+                
+                fetch(`/api/save/${itemId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        if (data.saved) {
+                            this.classList.add('active');
+                            this.querySelector('span').textContent = 'Saved';
+                        } else {
+                            this.classList.remove('active');
+                            this.querySelector('span').textContent = 'Save';
+                        }
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            });
+        }
+    });
+</script>
+{% endblock %}

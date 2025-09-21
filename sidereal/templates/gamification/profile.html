@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block title %}Your Achievements - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="gamification-profile-container">
+    <div class="user-stats-card">
+        <div class="user-level">
+            <div class="level-badge">Level {{ points_info.level }}</div>
+            <div class="user-points">{{ points_info.total_points }} points</div>
+        </div>
+        
+        <div class="progress-container">
+            {% set next_level_points = (points_info.level + 1) * (points_info.level + 1) * 10 %}
+            {% set current_level_points = points_info.level * points_info.level * 10 %}
+            {% set points_needed = next_level_points - current_level_points %}
+            {% set progress_percentage = ((points_info.total_points - current_level_points) / points_needed) * 100 %}
+            
+            <div class="progress-label">{{ points_info.total_points - current_level_points }} / {{ points_needed }} points to level {{ points_info.level + 1 }}</div>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: {{ progress_percentage }}%"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="achievements-section">
+        <h2>Your Achievements</h2>
+        
+        {% if user_achievements %}
+            <div class="achievements-grid">
+                {% for achievement, user_achievement in user_achievements %}
+                    <div class="achievement-card">
+                        <div class="achievement-icon">
+                            <i class="{{ achievement.badge_icon }}"></i>
+                        </div>
+                        <div class="achievement-info">
+                            <h3>{{ achievement.name }}</h3>
+                            <p>{{ achievement.description }}</p>
+                            <div class="achievement-meta">
+                                <span class="achievement-points">+{{ achievement.points }} points</span>
+                                <span class="achievement-date">Earned {{ user_achievement.earned_at.strftime('%b %d, %Y') }}</span>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>You haven't earned any achievements yet. Start exploring and interacting with content to earn badges!</p>
+            </div>
+        {% endif %}
+    </div>
+    
+    <div class="upcoming-achievements">
+        <h2>Achievements to Unlock</h2>
+        
+        {% set earned_ids = user_achievements|map(attribute='0.id')|list %}
+        {% set unearned_achievements = all_achievements|selectattr('id', 'not in', earned_ids)|list %}
+        
+        {% if unearned_achievements %}
+            <div class="achievements-grid locked">
+                {% for achievement in unearned_achievements %}
+                    <div class="achievement-card locked">
+                        <div class="achievement-icon locked">
+                            <i class="{{ achievement.badge_icon }}"></i>
+                        </div>
+                        <div class="achievement-info">
+                            <h3>{{ achievement.name }}</h3>
+                            <p>{{ achievement.description }}</p>
+                            <div class="achievement-meta">
+                                <span class="achievement-points">+{{ achievement.points }} points</span>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>Congratulations! You've unlocked all available achievements.</p>
+            </div>
+        {% endif %}
+    </div>
+    
+    <div class="leaderboard-preview">
+        <h2>Leaderboard</h2>
+        <table class="leaderboard-table">
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>User</th>
+                    <th>Level</th>
+                    <th>Points</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for i, (user, points) in enumerate(leaderboard) %}
+                    <tr {% if user.id == current_user.id %}class="current-user"{% endif %}>
+                        <td>{{ i + 1 }}</td>
+                        <td>{{ user.name }}</td>
+                        <td>Level {{ points.level }}</td>
+                        <td>{{ points.total_points }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        <a href="{{ url_for('gamification.leaderboard') }}" class="btn btn-outline">View Full Leaderboard</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block styles %}
+{{ super() }}
+<style>
+    .gamification-profile-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem;
+    }
+    
+    .user-stats-card {
+        background: linear-gradient(135deg, #4a6cf7, #2541b2);
+        border-radius: 12px;
+        padding: 2rem;
+        color: white;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 20px rgba(37, 65, 178, 0.2);
+    }
+    
+    .user-level {
+        display: flex;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+    
+    .level-badge {
+        background-color: rgba(255, 255, 255, 0.2);
+        border-radius: 50px;
+        padding: 0.5rem 1.5rem;
+        font-weight: bold;
+        font-size: 1.2rem;
+        margin-right: 1rem;
+    }
+    
+    .user-points {
+        font-size: 1.2rem;
+    }
+    
+    .progress-container {
+        width: 100%;
+    }
+    
+    .progress-label {
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+        opacity: 0.9;
+    }
+    
+    .progress-bar {
+        height: 12px;
+        background-color: rgba(255, 255, 255, 0.2);
+        border-radius: 6px;
+        overflow: hidden;
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background-color: #ffd700;
+        border-radius: 6px;
+        transition: width 0.3s ease;
+    }
+    
+    .achievements-section, .upcoming-achievements, .leaderboard-preview {
+        background-color: white;
+        border-radius: 12px;
+        padding: 2rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        margin-bottom: 2rem;
+    }
+    
+    .achievements-section h2, .upcoming-achievements h2, .leaderboard-preview h2 {
+        margin-top: 0;
+        margin-bottom: 1.5rem;
+        color: #333;
+        font-size: 1.5rem;
+    }
+    
+    .achievements-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1.5rem;
+    }
+    
+    .achievement-card {
+        display: flex;
+        border: 1px solid #eee;
+        border-radius: 8px;
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    .achievement-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .achievement-card.locked {
+        opacity: 0.7;
+        filter: grayscale(0.8);
+    }
+    
+    .achievement-icon {
+        width: 80px;
+        background-color: #f5f7ff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        color: #4a6cf7;
+    }
+    
+    .achievement-icon.locked {
+        color: #aaa;
+    }
+    
+    .achievement-info {
+        flex: 1;
+        padding: 1rem;
+    }
+    
+    .achievement-info h3 {
+        margin: 0 0 0.5rem 0;
+        font-size: 1.1rem;
+        color: #333;
+    }
+    
+    .achievement-info p {
+        margin: 0 0 1rem 0;
+        font-size: 0.9rem;
+        color: #666;
+    }
+    
+    .achievement-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.8rem;
+    }
+    
+    .achievement-points {
+        color: #4a6cf7;
+        font-weight: bold;
+    }
+    
+    .achievement-date {
+        color: #999;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 2rem;
+        color: #666;
+    }
+    
+    .leaderboard-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 1.5rem;
+    }
+    
+    .leaderboard-table th, .leaderboard-table td {
+        padding: 0.75rem 1rem;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .leaderboard-table th {
+        font-weight: 600;
+        color: #555;
+    }
+    
+    .leaderboard-table tr.current-user {
+        background-color: #f5f7ff;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,212 @@
+{% extends "admin/base.html" %}
+
+{% block admin_title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+{{ super() }}
+
+<div class="admin-dashboard">
+    <div class="admin-stats">
+        <div class="stat-card">
+            <div class="stat-value">{{ user_count }}</div>
+            <div class="stat-label">Total Users</div>
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-value">{{ item_count }}</div>
+            <div class="stat-label">Total Items</div>
+            <div class="stat-icon"><i class="fas fa-file-alt"></i></div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-value">{{ feedback_count }}</div>
+            <div class="stat-label">Total Interactions</div>
+            <div class="stat-icon"><i class="fas fa-exchange-alt"></i></div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-value">{{ new_users_count }}</div>
+            <div class="stat-label">New Users (7 days)</div>
+            <div class="stat-icon"><i class="fas fa-user-plus"></i></div>
+        </div>
+    </div>
+    
+    <div class="admin-panels">
+        <div class="admin-panel">
+            <h3>Category Distribution</h3>
+            <div class="chart-container">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="admin-panel">
+            <h3>User Roles</h3>
+            <div class="chart-container">
+                <canvas id="roleChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="admin-panels">
+        <div class="admin-panel">
+            <h3>Most Viewed Items</h3>
+            <div class="table-responsive">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Category</th>
+                            <th>Views</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item, view_count in most_viewed_items %}
+                            <tr>
+                                <td>{{ item.title }}</td>
+                                <td>{{ item.category }}</td>
+                                <td>{{ view_count }}</td>
+                                <td>
+                                    <a href="{{ url_for('item.item_detail', item_id=item.id) }}" class="btn btn-sm btn-outline">View</a>
+                                    <a href="{{ url_for('admin.edit_item', item_id=item.id) }}" class="btn btn-sm btn-primary">Edit</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="admin-panel">
+            <h3>Most Active Users</h3>
+            <div class="table-responsive">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Activity</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user, activity_count in most_active_users %}
+                            <tr>
+                                <td>{{ user.name }}</td>
+                                <td>{{ user.email }}</td>
+                                <td>{{ user.role }}</td>
+                                <td>{{ activity_count }}</td>
+                                <td>
+                                    <a href="{{ url_for('admin.user_detail', user_id=user.id) }}" class="btn btn-sm btn-primary">View</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        try {
+            // Category distribution chart
+            const categoryData = {{ category_data|safe }};
+            const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+            
+            if (categoryData && categoryData.labels && categoryData.labels.length > 0) {
+                new Chart(categoryCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: categoryData.labels,
+                        datasets: [{
+                            data: categoryData.values,
+                            backgroundColor: [
+                                '#4F46E5', '#7C3AED', '#EC4899', '#F59E0B', '#10B981',
+                                '#3B82F6', '#6366F1', '#8B5CF6', '#D946EF', '#F97316'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: window.innerWidth < 768 ? 'bottom' : 'right',
+                                labels: {
+                                    boxWidth: 12,
+                                    padding: 10
+                                }
+                            }
+                        }
+                    }
+                });
+            } else {
+                document.getElementById('categoryChart').parentNode.innerHTML = 
+                    '<div class="no-data-message">No category data available</div>';
+            }
+            
+            // Role distribution chart
+            const roleData = {{ role_data|safe }};
+            const roleCtx = document.getElementById('roleChart').getContext('2d');
+            
+            if (roleData && roleData.labels && roleData.labels.length > 0) {
+                new Chart(roleCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: roleData.labels,
+                        datasets: [{
+                            data: roleData.values,
+                            backgroundColor: [
+                                '#4F46E5', '#7C3AED', '#EC4899', '#F59E0B', '#10B981',
+                                '#3B82F6', '#6366F1', '#8B5CF6', '#D946EF', '#F97316'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: window.innerWidth < 768 ? 'bottom' : 'right',
+                                labels: {
+                                    boxWidth: 12,
+                                    padding: 10
+                                }
+                            }
+                        }
+                    }
+                });
+            } else {
+                document.getElementById('roleChart').parentNode.innerHTML = 
+                    '<div class="no-data-message">No role data available</div>';
+            }
+        } catch (error) {
+            console.error('Error initializing charts:', error);
+            // Display error message if charts fail to load
+            document.querySelectorAll('.chart-container').forEach(container => {
+                container.innerHTML = '<div class="chart-error">Failed to load chart</div>';
+            });
+        }
+        
+        // Add window resize listener to adjust chart legend position on mobile
+        window.addEventListener('resize', function() {
+            // You'd need Chart.js instance references to update options
+            // This is a simplified version
+            if (window.innerWidth < 768) {
+                // Update chart options for mobile
+            } else {
+                // Update chart options for desktop
+            }
+        });
+    });
+</script>
+{% endblock %}
